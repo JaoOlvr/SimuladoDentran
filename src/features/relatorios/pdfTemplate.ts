@@ -1,6 +1,7 @@
 import { Aluno, SimuladoDb } from '../../data/db/schema';
 import { SimuladoEvento } from '../../core/scoring/types';
 import { RegraPerfil } from '../../core/rules/types';
+import { calcularEstadoSimulado } from '../../core/scoring/engine';
 
 export interface DadosRelatorioPdf {
   simulado: SimuladoDb;
@@ -20,6 +21,28 @@ export function gerarHtmlRelatorio({
   contatoInstrutor = '',
 }: DadosRelatorioPdf): string {
   const eventosAtivos = eventos.filter((e) => !e.desfeito);
+
+  // Calcula deterministicamente o resultado oficial do simulado
+  const estadoCalculado = calcularEstadoSimulado(eventos, perfil, false);
+
+  // Pontos reais: calcula pela soma dos eventos ativos; se não houver eventos ou simulado tiver pontuação explícita maior:
+  const pontosCalculados = estadoCalculado.pontos_totais;
+  const pontosTotais = Math.max(pontosCalculados, simulado.pontos_totais ?? 0);
+
+  // Determina o status oficial com garantia de coerência entre pontos e regras
+  let statusOficial = estadoCalculado.status;
+  if (simulado.status === 'ELIMINADO') {
+    statusOficial = 'ELIMINADO';
+  } else if (simulado.status === 'NAO_CONCLUIDO') {
+    statusOficial = 'NAO_CONCLUIDO';
+  } else if (simulado.status === 'REPROVADO' || pontosTotais > perfil.limite_aprovacao) {
+    statusOficial = 'REPROVADO';
+  } else {
+    statusOficial = 'APROVADO';
+  }
+
+  const motivoEncerramento =
+    estadoCalculado.motivo_encerramento || simulado.motivo_encerramento;
 
   // Contagem por gravidade
   const contagem = {
@@ -41,23 +64,23 @@ export function gerarHtmlRelatorio({
     minute: '2-digit',
   });
 
-  // Cores do Selo de Resultado
+  // Cores e descrições do Selo de Resultado
   let statusBg = '#047857'; // Verde
   let statusTexto = 'APROVADO';
-  let statusDesc = `Pontuação obtida dentro do limite regulamentar de até ${perfil.limite_aprovacao} pontos.`;
+  let statusDesc = `Pontuação obtida (${pontosTotais} pts) dentro do limite regulamentar de até ${perfil.limite_aprovacao} pontos.`;
 
-  if (simulado.status === 'REPROVADO') {
+  if (statusOficial === 'REPROVADO') {
     statusBg = '#B91C1C'; // Vermelho
     statusTexto = 'REPROVADO';
-    statusDesc = `Limite regulamentar de ${perfil.limite_aprovacao} pontos ultrapassado.`;
-  } else if (simulado.status === 'ELIMINADO') {
+    statusDesc = `Limite regulamentar de ${perfil.limite_aprovacao} pontos ultrapassado (${pontosTotais} pontos acumulados).`;
+  } else if (statusOficial === 'ELIMINADO') {
     statusBg = '#881337'; // Vinho
     statusTexto = 'ELIMINADO';
-    statusDesc = simulado.motivo_encerramento || 'Falta eliminatória tipificada na norma.';
-  } else if (simulado.status === 'NAO_CONCLUIDO') {
+    statusDesc = motivoEncerramento || 'Falta eliminatória tipificada na norma.';
+  } else if (statusOficial === 'NAO_CONCLUIDO') {
     statusBg = '#B45309'; // Âmbar
     statusTexto = 'NÃO CONCLUÍDO';
-    statusDesc = simulado.motivo_encerramento || 'Simulado interrompido conforme Art. 46.';
+    statusDesc = motivoEncerramento || 'Simulado interrompido conforme Art. 46.';
   }
 
   const linhasTabela = eventosAtivos.length === 0
@@ -67,7 +90,7 @@ export function gerarHtmlRelatorio({
           (e, idx) => `
         <tr style="border-bottom: 1px solid #E2E8F0;">
           <td style="padding: 10px 8px; font-weight: bold; color: #64748B;">#${idx + 1}</td>
-          <td style="padding: 10px 8px; font-weight: bold; color: #1E40AF;">${e.submotivo || 'CTB'}</td>
+          <td style="padding: 10px 8px; font-weight: bold; color: #1E40AF;">${e.submotivo || e.infracao_id || 'CTB'}</td>
           <td style="padding: 10px 8px; color: #0F172A;">${e.descricao_snapshot}</td>
           <td style="padding: 10px 8px; text-transform: capitalize; color: #475569;">${e.natureza_snapshot || 'Falta'}</td>
           <td style="padding: 10px 8px; text-align: right; font-weight: bold; color: #B91C1C;">+${e.pontos_snapshot} pts</td>
@@ -195,6 +218,11 @@ export function gerarHtmlRelatorio({
       color: #0F172A;
       margin-top: 2px;
     }
+    .summary-box-sub {
+      font-size: 10px;
+      color: #64748B;
+      margin-top: 1px;
+    }
     .table-container {
       margin-bottom: 16px;
     }
@@ -276,7 +304,7 @@ export function gerarHtmlRelatorio({
 
   <div class="status-banner">
     <div class="status-title">${statusTexto}</div>
-    <div class="status-score">Total de Pontos: ${simulado.pontos_totais} / ${perfil.limite_aprovacao} pts</div>
+    <div class="status-score">Total de Pontos: ${pontosTotais} / ${perfil.limite_aprovacao} pts</div>
     <div class="status-desc">${statusDesc}</div>
   </div>
 
@@ -284,18 +312,22 @@ export function gerarHtmlRelatorio({
     <div class="summary-box">
       <div class="summary-box-title">Leves (1 pt)</div>
       <div class="summary-box-count">${contagem.leve}</div>
+      <div class="summary-box-sub">${contagem.leve * perfil.peso_leve} pts</div>
     </div>
     <div class="summary-box">
       <div class="summary-box-title">Médias (2 pts)</div>
       <div class="summary-box-count">${contagem.media}</div>
+      <div class="summary-box-sub">${contagem.media * perfil.peso_media} pts</div>
     </div>
     <div class="summary-box">
       <div class="summary-box-title">Graves (4 pts)</div>
       <div class="summary-box-count">${contagem.grave}</div>
+      <div class="summary-box-sub">${contagem.grave * perfil.peso_grave} pts</div>
     </div>
     <div class="summary-box">
       <div class="summary-box-title">Gravíssimas (6 pts)</div>
       <div class="summary-box-count">${contagem.gravissima}</div>
+      <div class="summary-box-sub">${contagem.gravissima * perfil.peso_gravissima} pts</div>
     </div>
   </div>
 
@@ -305,7 +337,7 @@ export function gerarHtmlRelatorio({
       <thead>
         <tr>
           <th style="width: 30px;">#</th>
-          <th style="width: 90px;">Artigo CTB</th>
+          <th style="width: 100px;">Artigo CTB</th>
           <th>Descrição da Infração</th>
           <th style="width: 80px;">Natureza</th>
           <th style="width: 60px; text-align: right;">Pontos</th>
@@ -337,4 +369,3 @@ export function gerarHtmlRelatorio({
 </html>
   `.trim();
 }
-

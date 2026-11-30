@@ -213,6 +213,11 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
     set({
       eventos: novosEventos,
       estadoCalculado: novoEstado,
+      simuladoAtual: {
+        ...simuladoAtual,
+        pontos_totais: novoEstado.pontos_totais,
+        status: novoEstado.status,
+      },
       toastMensagem: `${infracao.artigo_ctb} (+${novoEvento.pontos_snapshot} pts) adicionado`,
     });
 
@@ -254,6 +259,13 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
     set({
       eventos: novosEventos,
       estadoCalculado: novoEstado,
+      simuladoAtual: {
+        ...simuladoAtual,
+        pontos_totais: novoEstado.pontos_totais,
+        contador_incapacidade_tecnica: novoEstado.contador_incapacidade_tecnica,
+        status: novoEstado.status,
+        motivo_encerramento: novoEstado.motivo_encerramento,
+      },
       toastMensagem: `Ocorrência ${novoEstado.contador_incapacidade_tecnica}/2 de incapacidade registrada`,
     });
 
@@ -304,6 +316,13 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
     set({
       eventos: eventosAposUndo,
       estadoCalculado: novoEstado,
+      simuladoAtual: {
+        ...simuladoAtual,
+        pontos_totais: novoEstado.pontos_totais,
+        contador_incapacidade_tecnica: novoEstado.contador_incapacidade_tecnica,
+        status: novoEstado.status,
+        motivo_encerramento: novoEstado.motivo_encerramento,
+      },
       toastMensagem: 'Último lançamento desfeito',
     });
 
@@ -336,6 +355,13 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
     set({
       eventos: novosEventos,
       estadoCalculado: novoEstado,
+      simuladoAtual: {
+        ...simuladoAtual,
+        status: 'ELIMINADO',
+        nota_final: null,
+        motivo_encerramento: eventoEliminacao.submotivo || null,
+        finalizado_em: new Date().toISOString(),
+      },
       toastMensagem: `Candidato ELIMINADO (${motivo})`,
     });
 
@@ -377,6 +403,13 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
     set({
       eventos: novosEventos,
       estadoCalculado: novoEstado,
+      simuladoAtual: {
+        ...simuladoAtual,
+        status: 'NAO_CONCLUIDO',
+        nota_final: null,
+        motivo_encerramento: eventoInterrupcao.submotivo || null,
+        finalizado_em: new Date().toISOString(),
+      },
       toastMensagem: `Exame NÃO CONCLUÍDO (${motivo})`,
     });
 
@@ -417,7 +450,19 @@ export const useSimuladoStore = create<SimuladoStoreState>((set, get) => ({
       finalizado_em: now,
     });
 
-    set({ estadoCalculado: estadoFinal });
+    set({
+      estadoCalculado: estadoFinal,
+      simuladoAtual: {
+        ...simuladoAtual,
+        status: estadoFinal.status,
+        pontos_totais: estadoFinal.pontos_totais,
+        nota_final: estadoFinal.nota_final,
+        contador_incapacidade_tecnica: estadoFinal.contador_incapacidade_tecnica,
+        motivo_encerramento: estadoFinal.motivo_encerramento,
+        observacoes_instrutor: observacoes || null,
+        finalizado_em: now,
+      },
+    });
     return estadoFinal;
   },
 }));

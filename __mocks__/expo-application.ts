@@ -1,5 +1,5 @@
-export const nativeApplicationVersion = '1.0.9';
-export const nativeBuildVersion = '10';
+export const nativeApplicationVersion = '1.0.10';
+export const nativeBuildVersion = '11';
 export const applicationId = 'com.examesimulado.detran';
 
 export default {

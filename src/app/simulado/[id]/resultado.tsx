@@ -106,6 +106,9 @@ export default function ResultadoSimuladoScreen() {
       const uri = await relatorioService.gerarPdf({
         simulado: {
           ...simuladoAtual,
+          status: estadoCalculado.status,
+          pontos_totais: estadoCalculado.pontos_totais,
+          motivo_encerramento: estadoCalculado.motivo_encerramento,
           observacoes_instrutor: observacoes || simuladoAtual.observacoes_instrutor,
         },
         aluno: alunoAtual,

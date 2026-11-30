@@ -136,6 +136,64 @@ describe('Fase 4 — Geração de Relatório PDF e Compartilhamento', () => {
     expect(html).toContain('#B91C1C'); // Cor vermelha de reprovado
   });
 
+  test('deve somar pontos dos eventos e definir REPROVADO mesmo se simulado vier zerado ou em andamento', () => {
+    const eventosComMuitasFaltas: SimuladoEvento[] = [
+      {
+        id: 'evt_1',
+        simulado_id: 'sim_1',
+        tipo_evento: 'INFRACAO',
+        infracao_id: 'ctb_208',
+        natureza_snapshot: 'gravissima',
+        pontos_snapshot: 6,
+        descricao_snapshot: 'Avançar sinal vermelho',
+        timestamp_evento: '2026-11-18T20:05:00.000Z',
+        desfeito: 0,
+      },
+      {
+        id: 'evt_2',
+        simulado_id: 'sim_1',
+        tipo_evento: 'INFRACAO',
+        infracao_id: 'ctb_196',
+        natureza_snapshot: 'grave',
+        pontos_snapshot: 4,
+        descricao_snapshot: 'Não dar seta',
+        timestamp_evento: '2026-11-18T20:10:00.000Z',
+        desfeito: 0,
+      },
+      {
+        id: 'evt_3',
+        simulado_id: 'sim_1',
+        tipo_evento: 'INFRACAO',
+        infracao_id: 'ctb_218_i',
+        natureza_snapshot: 'media',
+        pontos_snapshot: 2,
+        descricao_snapshot: 'Velocidade até 20%',
+        timestamp_evento: '2026-11-18T20:15:00.000Z',
+        desfeito: 0,
+      },
+    ];
+
+    // Simulado desatualizado no banco com 0 pontos e EM_ANDAMENTO
+    const simuladoDesatualizado: SimuladoDb = {
+      ...mockSimulado,
+      status: 'EM_ANDAMENTO',
+      pontos_totais: 0,
+      nota_final: null,
+    };
+
+    const html = gerarHtmlRelatorio({
+      simulado: simuladoDesatualizado,
+      aluno: mockAluno,
+      perfil: mockPerfil,
+      eventos: eventosComMuitasFaltas,
+    });
+
+    // 6 + 4 + 2 = 12 pontos (> 10) -> DEVE SER REPROVADO
+    expect(html).toContain('REPROVADO');
+    expect(html).toContain('12 / 10 pts');
+    expect(html).toContain('#B91C1C');
+  });
+
   test('deve invocar expo-print para gerar o arquivo PDF offline e retornar o URI', async () => {
     const uri = await relatorioService.gerarPdf({
       simulado: mockSimulado,
