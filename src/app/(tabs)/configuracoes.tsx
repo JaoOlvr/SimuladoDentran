@@ -14,6 +14,7 @@ import { BigActionButton } from '../../components/BigActionButton';
 import { getPerfisEstaduais } from '../../core/rules/loader';
 import { updateService, ReleaseInfo } from '../../features/updater/updateService';
 import { UpdateModal } from '../../components/UpdateModal';
+import { OctopusDevIcon, OctopusDevWordmark } from '../../components/OctopusDevLogo';
 
 export default function ConfiguracoesScreen() {
   const { usuario, modoOffline, ufPadrao, setUfPadrao } = useAuthStore();
@@ -184,6 +185,20 @@ export default function ConfiguracoesScreen() {
             {'\n'}• O titular possui direito à exclusão definitiva em cascata de todos os seus dados a qualquer momento pelo perfil do aluno.
           </Text>
         </View>
+
+        {/* Assinatura Institucional Octopus Dev */}
+        <View style={styles.companyCard}>
+          <Text style={styles.companyLabel}>DESENVOLVIDO POR</Text>
+          <View style={styles.companyLogoRow}>
+            <OctopusDevIcon size={40} headColor="#FFFFFF" tentacleColor="#2EC4A6" />
+            <View style={{ marginLeft: 12 }}>
+              <OctopusDevWordmark width={132} />
+            </View>
+          </View>
+          <Text style={styles.companyVersion}>
+            SimulaDetran v{versaoAtual} • Tecnologia & Soluções Digitais
+          </Text>
+        </View>
       </ScrollView>
 
       {/* Modal de Atualização */}
@@ -314,6 +329,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#475569',
     lineHeight: 20,
+  },
+  companyCard: {
+    backgroundColor: '#0B3440',
+    borderRadius: 16,
+    padding: 18,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  companyLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#3DDBBA',
+    letterSpacing: 1.8,
+    marginBottom: 10,
+  },
+  companyLogoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  companyVersion: {
+    fontSize: 11,
+    color: '#93C5D0',
+    marginTop: 10,
+    fontWeight: '500',
   },
 });
 

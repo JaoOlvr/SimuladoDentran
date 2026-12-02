@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { View } from 'react-native';
 import { useFonts } from 'expo-font';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { CompanyIntroOverlay } from '../components/CompanyIntroOverlay';
+import { useIntroStore } from '../features/app/introState';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -14,10 +17,15 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     ...Ionicons.font,
   });
+  const introConcluida = useIntroStore((s) => s.introConcluida);
+  const marcarIntroConcluida = useIntroStore((s) => s.marcarIntroConcluida);
 
   return (
-    <>
-      <StatusBar style="light" />
+    <View style={{ flex: 1 }}>
+      <StatusBar
+        style="light"
+        backgroundColor={introConcluida ? '#1E40AF' : '#0B3440'}
+      />
       <Stack
         screenOptions={{
           headerStyle: {
@@ -77,6 +85,10 @@ export default function RootLayout() {
           }}
         />
       </Stack>
-    </>
+
+      {!introConcluida && (
+        <CompanyIntroOverlay onFinish={marcarIntroConcluida} />
+      )}
+    </View>
   );
 }

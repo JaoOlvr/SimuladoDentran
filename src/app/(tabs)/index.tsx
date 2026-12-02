@@ -5,9 +5,11 @@ import { BigActionButton } from '../../components/BigActionButton';
 import { useSimuladoStore } from '../../features/simulado/simuladoStore';
 import { updateService, ReleaseInfo } from '../../features/updater/updateService';
 import { UpdateModal } from '../../components/UpdateModal';
+import { useIntroStore } from '../../features/app/introState';
 
 export default function HomeScreen() {
   const iniciarNovoSimulado = useSimuladoStore((s) => s.iniciarNovoSimulado);
+  const introConcluida = useIntroStore((s) => s.introConcluida);
   const [releaseInfo, setReleaseInfo] = useState<ReleaseInfo | null>(null);
   const [modalUpdateVisivel, setModalUpdateVisivel] = useState(false);
 
@@ -18,7 +20,6 @@ export default function HomeScreen() {
         const info = await updateService.verificarAtualizacao();
         if (info && info.temAtualizacao) {
           setReleaseInfo(info);
-          setModalUpdateVisivel(true);
         }
       } catch {
         // Silencioso em caso de falha de rede/offline
@@ -27,6 +28,13 @@ export default function HomeScreen() {
 
     checarAtualizacoes();
   }, []);
+
+  useEffect(() => {
+    // Só exibe o modal de atualização após a animação de abertura da empresa encerrar
+    if (introConcluida && releaseInfo?.temAtualizacao) {
+      setModalUpdateVisivel(true);
+    }
+  }, [introConcluida, releaseInfo]);
 
   const handleSimuladoRapido = async () => {
     try {
